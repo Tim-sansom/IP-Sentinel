@@ -1,0 +1,8 @@
+
+# Ignore accidental HTTP header files
+Accept:
+Content-Length:
+Content-Type:
+Host:
+POST
+User-Agent:
