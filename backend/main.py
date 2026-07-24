@@ -4,6 +4,8 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone
 import aiosqlite
+import socket
+import urllib.request
 
 app = FastAPI(title="IP Sentinel Engine", version="0.1.0")
 
@@ -14,6 +16,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "ok", "timestamp": datetime.now(timezone.utc).isoformat()}
 
 DATABASE = "/opt/ip-sentinel/events.db"
 
@@ -84,3 +90,28 @@ async def ingest_event(event: AttackEvent):
         await db.commit()
     
     return {"status": "success", "ip": event.source_ip}
+
+def get_lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+def get_wan_ip():
+    try:
+        with urllib.request.urlopen("https://api.ipify.org", timeout=3) as r:
+            return r.read().decode().strip()
+    except Exception:
+        return "Unavailable"
+
+@app.get("/api/network")
+async def network_info():
+    return {
+        "hostname": socket.gethostname(),
+        "lan_ip": get_lan_ip(),
+        "wan_ip": get_wan_ip()
+    }
