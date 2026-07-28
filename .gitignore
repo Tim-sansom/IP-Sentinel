@@ -38,6 +38,7 @@ backups/
 # Python artifacts
 __pycache__/
 *.pyc
+venv/
 
 # Junk / Duplicate files
 frontend/0
