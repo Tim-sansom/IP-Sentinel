@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Redis for persistent rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: ip_sentinel_redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - ip_sentinel_net
+
+  # FastAPI Backend
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ip_sentinel_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      # Persist the SQLite database
+      - ./backend:/app
+    depends_on:
+      - redis
+    networks:
+      - ip_sentinel_net
+
+  # Next.js Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ip_sentinel_frontend
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+    networks:
+      - ip_sentinel_net
+
+volumes:
+  redis_data:
+
+networks:
+  ip_sentinel_net:
+    driver: bridge

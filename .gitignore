@@ -30,3 +30,18 @@ coverage/
 # IDE
 .vscode/
 .idea/
+
+# Database and Backups (Never commit these!)
+*.db
+backups/
+
+# Python artifacts
+__pycache__/
+*.pyc
+
+# Junk / Duplicate files
+frontend/0
+frontend/1
+frontend/5
+frontend/docker-compose.yml
+requirements.txt
